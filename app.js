@@ -105,6 +105,7 @@ function render(){
 
 function home(){
   return `
+  <div class="hero"><div class="gridline"></div></div>
   <div class="card">
     <div class="kicker">Catatan lapangan</div>
     <h2>Lima cara berlatih.</h2>
@@ -190,8 +191,9 @@ function showQuestion(){
   if(!Q) return;
   if(Q.i>=Q.items.length){finish();return;}
   const it=Q.items[Q.i];
-  const fig=it.image?`<div class="figure"><img src="${esc(it.image)}" alt="gambar soal"></div>`:
-    `<div class="figure"><span>${it.page?'GAMBAR TIDAK TERSEDIA':'TANPA GAMBAR'}</span></div>`;
+  const cross=`<div class="cross"></div><div class="scan"></div>`;
+  const fig=it.image?`<div class="figure"><img src="${esc(it.image)}" alt="gambar soal">${cross}</div>`:
+    `<div class="figure"><span>${it.page?'GAMBAR TIDAK TERSEDIA':'TANPA GAMBAR'}</span>${cross}</div>`;
   const opts=it.options.map((o,i)=>`<button class="opt" onclick="answer(${i})"><span class="ch">${"ABCD"[i]}</span>${esc(o)}</button>`).join("");
   el("view").innerHTML=`
   <div class="card">
