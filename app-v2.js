@@ -16,6 +16,21 @@ const LANDMARKS = [
   ["Christ the Redeemer (statue)","Kristus Penebus","Brasil"],
   ["Sydney Opera House","Sydney Opera House","Australia"]
 ];
+const PLACES = [
+  ["Menara Eiffel","Eiffel Tower",48.8584,2.2945,"Prancis"],
+  ["Taj Mahal","Taj Mahal",27.1750,78.0419,"India"],
+  ["Machu Picchu","Machu Picchu",-13.1633,-72.5456,"Peru"],
+  ["Colosseum","Colosseum",41.8902,12.4922,"Italia"],
+  ["Tembok Besar","Great Wall of China",40.4314,116.5704,"Tiongkok"],
+  ["Petra","Petra",30.3285,35.4444,"Yordania"],
+  ["Kristus Penebus","Christ the Redeemer (statue)",-22.9519,-43.2105,"Brasil"],
+  ["Sydney Opera House","Sydney Opera House",-33.8568,151.2153,"Australia"],
+  ["Gunung Fuji","Mount Fuji",35.3606,138.7274,"Jepang"],
+  ["Gunung Merapi","Mount Merapi",-7.5420,110.4420,"Indonesia"],
+  ["Kota Jakarta","Jakarta",-6.2088,106.8456,"Indonesia"],
+  ["Kota Paris","Paris",48.8566,2.3522,"Prancis"]
+];
+
 const QUESTIONS = [
   ["Gunung tertinggi di dunia bernama?","Everest","Fuji","Merapi","Kilimanjaro",0],
   ["Gunung Fuji berada di negara?","Jepang","Korea","Tiongkok","India",0],
@@ -74,7 +89,8 @@ const BADGES = [
   ["geo5","Penjejak","5 tempat benar"],
   ["perfect","Tanpa Noda","Nilai sempurna satu putaran"],
   ["streak5","Rentetan","5 jawaban benar beruntun"],
-  ["total50","Pelajar Lapangan","50 jawaban benar"]
+  ["total50","Pelajar Lapangan","50 jawaban benar"],
+  ["locati5","Penempat","5 lokasi Set Locati tepat"]
 ];
 
 let S = load();
@@ -83,7 +99,7 @@ let Q = null;
 let timer = null;
 
 function load(){
-  try{return Object.assign({correct:0,played:0,best:0,streak:0,badges:{}},JSON.parse(localStorage.getItem("gqgo")||"{}"));}
+  try{return Object.assign({correct:0,played:0,best:0,streak:0,locatiGood:0,badges:{}},JSON.parse(localStorage.getItem("gqgo")||"{}"));}
   catch(e){return {correct:0,played:0,best:0,streak:0,badges:{}};}
 }
 function save(){localStorage.setItem("gqgo",JSON.stringify(S));}
@@ -100,7 +116,7 @@ function render(){
   if(TAB==="prestasi") v.innerHTML=prestasi();
   if(TAB==="tentang") v.innerHTML=tentang();
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
-  if(Q) showQuestion();
+  if(Q){ if(Q.kind==="locati") showLocati(); else showQuestion(); }
 }
 
 function home(){
@@ -119,6 +135,7 @@ function home(){
     <button class="tile" onclick="start('city')"><span class="num">02 / KOTA</span>${ICON.city}<b>City Guesser</b><small>Foto kota. Tebak nama kotanya.</small></button>
     <button class="tile" onclick="start('landmark')"><span class="num">03 / TEMPAT</span>${ICON.landmark}<b>Geo Guesser</b><small>Foto landmark dan keajaiban dunia.</small></button>
     <button class="tile" onclick="start('question')"><span class="num">04 / SOAL</span>${ICON.question}<b>Bank Soal</b><small>Gunung, sungai, ibukota, ASEAN, dan lagi.</small></button>
+    <button class="tile" onclick="start('locati')"><span class="num">05 / PETA</span>${ICON.landmark}<b>Set Locati</b><small>Taruh pin di peta sedekat mungkin ke lokasi foto.</small></button>
   </div>`;
 }
 
@@ -133,6 +150,7 @@ function latih(){
   <div class="card"><button class="btn" onclick="start('city')">City Guesser</button></div>
   <div class="card"><button class="btn" onclick="start('landmark')">Geo Guesser</button></div>
   <div class="card"><button class="btn" onclick="start('question')">Bank Soal</button></div>
+  <div class="card"><button class="btn" onclick="start('locati')">Set Locati — Tebak Titik di Peta</button></div>
   <div class="card"><button class="btn alt" onclick="TAB='home';render()">Kembali</button></div>`;
 }
 
@@ -180,11 +198,83 @@ function build(kind){
 }
 
 async function start(kind){
+  if(kind==="locati"){ return startLocati(); }
   TAB="quiz";
   Q={kind,items:build(kind),i:0,score:0,answered:false,roundStreak:0};
   el("view").innerHTML='<div class="card"><div class="kicker">Menyiapkan</div><h2>Memuat soal.</h2><p>Sedang menyiapkan putaran...</p></div>';
   await Promise.all(Q.items.map(async it=>{if(it.page) it.image=await wikiThumb(it.page);}));
   showQuestion();
+}
+
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return Math.round(2*R*Math.asin(Math.sqrt(a)));
+}
+
+async function startLocati(){
+  TAB="quiz";
+  const place=PLACES[Math.floor(Math.random()*PLACES.length)];
+  Q={kind:"locati",place,image:await wikiThumb(place[1]),pin:null};
+  showLocati();
+}
+
+function showLocati(){
+  const p=Q.place;
+  const img=Q.image||"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="#d8d3c6"/><text x="400" y="215" text-anchor="middle" font-family="Georgia,serif" font-size="34" fill="#0f1c2e">${esc(p[0])}</text></svg>`
+  );
+  el("view").innerHTML=`
+  <div class="card">
+    <div class="qhead"><span>SET LOCATI</span><span>${esc(p[4])}</span></div>
+    <div class="figure"><img src="${esc(img)}" alt="gambar lokasi"><div class="cross"></div><div class="scan"></div></div>
+    <div class="question">Di titik mana tempat ini berada?</div>
+    <p style="font-size:11px;color:var(--muted)">Klik peta untuk menaruh pin, lalu kirim.</p>
+    <div id="locmap"></div>
+    <div style="height:10px"></div>
+    <button class="btn" id="sendLoc" disabled onclick="submitLocati()">KIRIM LOKASI</button>
+  </div>`;
+  const map=L.map("locmap",{zoomControl:true}).setView([20,20],2);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:18,attribution:"OpenStreetMap"
+  }).addTo(map);
+  map.on("click",function(e){
+    if(Q.pin) map.removeLayer(Q.pin);
+    Q.pin=L.marker(e.latlng).addTo(map);
+    const b=el("sendLoc"); b.disabled=false;
+  });
+}
+
+function submitLocati(){
+  if(!Q||!Q.pin) return;
+  const p=Q.place, ll=Q.pin.getLatLng();
+  const km=haversine(ll.lat,ll.lng,p[2],p[3]);
+  const score=Math.max(0,Math.round(100-km/25));
+  if(km<250){S.correct++;S.locatiGood++;S.streak++;}else{S.streak=0;}
+  S.played++; if(score>S.best) S.best=score;
+  if(S.locatiGood>=5) S.badges.locati5=true;
+  save();
+  const detail=coordsInfo(p,ll);
+  el("view").innerHTML=`
+  <div class="card">
+    <div class="kicker">Hasil Set Locati</div>
+    <h2>${score} dari 100.</h2>
+    <div class="stat"><span>Jarak dari titik asli</span><b>${km} km</b></div>
+    <div class="stat"><span>Lokasi sebenarnya</span><b>${esc(p[0])}</b></div>
+    <div class="stat"><span>Koordinat asli</span><b>${p[2]}, ${p[3]}</b></div>
+    <div class="stat"><span>Pin kamu</span><b>${ll.lat.toFixed(2)}, ${ll.lng.toFixed(2)}</b></div>
+    <div style="margin:10px 0">${detail}</div>
+    <div class="row">
+      <button class="btn" onclick="start('locati')">Lagi</button>
+      <button class="btn alt" onclick="Q=null;TAB='home';render()">Beranda</button>
+    </div>
+  </div>`;
+  Q=null;
+}
+
+function coordsInfo(p,ll){
+  const earth=`https://earth.google.com/web/@${p[2]},${p[3]},500a,0d,0h,0t,0r`;
+  return `<a href="${earth}" target="_blank" style="color:var(--red);font-size:11px">BUKA DI GOOGLE EARTH</a>`;
 }
 
 function showQuestion(){

@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0f1c2e">
 <title>GeogQuiz GO — Field Edition</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="icon" href="icon-192.png">
 <style>
 :root{
@@ -157,6 +159,9 @@ nav button.on{background:var(--ink);color:#fff}
 }
 .overlay h2{font-size:28px}
 .stat{display:flex;justify-content:space-between;border-bottom:1px dashed rgba(15,28,46,.25);padding:7px 0;font-size:11px}
+#locmap{height:270px;width:100%;border:1px solid rgba(15,28,46,.35);z-index:1}
+.leaflet-container{font-family:ui-monospace,monospace;background:#d8d3c6}
+.leaflet-bar a{background:rgba(255,253,247,.9);color:var(--ink);border-bottom-color:rgba(15,28,46,.2)}
 .hero{position:relative;height:130px;border-radius:3px;overflow:hidden;margin-bottom:14px;
   border:1px solid var(--glass-line);box-shadow:0 14px 32px rgba(15,28,46,.2);
   background:linear-gradient(135deg,#1c6f68,#0f1c2e 55%,#c8442c)}
