@@ -192,8 +192,16 @@ function showQuestion(){
   if(Q.i>=Q.items.length){finish();return;}
   const it=Q.items[Q.i];
   const cross=`<div class="cross"></div><div class="scan"></div>`;
-  const fig=it.image?`<div class="figure"><img src="${esc(it.image)}" alt="gambar soal">${cross}</div>`:
-    `<div class="figure"><span>${it.page?'GAMBAR TIDAK TERSEDIA':'TANPA GAMBAR'}</span>${cross}</div>`;
+  const label=it.manual||it.page||"GEOQUIZ";
+  const fallback="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400">`+
+    `<rect width="800" height="400" fill="#d8d3c6"/>`+
+    `<g stroke="#0f1c2e" stroke-opacity=".14">`+
+    Array.from({length:16},(_,i)=>`<path d="M${i*50} 0V400"/><path d="M0 ${i*25}H800"/>`).join("")+`</g>`+
+    `<text x="400" y="215" text-anchor="middle" font-family="Georgia,serif" font-size="34" fill="#0f1c2e">${esc(label)}</text>`+
+    `<text x="400" y="250" text-anchor="middle" font-family="monospace" font-size="14" fill="#c8442c">ARSIP GEOQUIZ</text></svg>`
+  );
+  const fig=`<div class="figure"><img src="${esc(it.image||fallback)}" alt="gambar soal" onerror="this.style.display='none'">${cross}</div>`;
   const opts=it.options.map((o,i)=>`<button class="opt" onclick="answer(${i})"><span class="ch">${"ABCD"[i]}</span>${esc(o)}</button>`).join("");
   el("view").innerHTML=`
   <div class="card">
